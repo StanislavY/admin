@@ -1,0 +1,25 @@
+name: postamat-admin-web
+
+services:
+  admin-web:
+    build:
+      context: .
+      dockerfile: docker/dev/Dockerfile
+    restart: unless-stopped
+    working_dir: /workspace
+    command: ["bash", "-lc", "./scripts/start_web.sh"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ADMIN_WEB_PORT: ${ADMIN_WEB_PORT:-3100}
+      NODE_ENV: ${NODE_ENV:-development}
+      VITE_CORE_API_BASE_URL: ${VITE_CORE_API_BASE_URL:-http://192.168.31.125:8080}
+    volumes:
+      - .:/workspace
+      - admin-web-node-modules:/workspace/node_modules
+    ports:
+      - "${ADMIN_WEB_PORT:-3100}:3100"
+
+volumes:
+  admin-web-node-modules:

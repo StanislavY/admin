@@ -1,0 +1,2570 @@
+openapi: 3.1.0
+info:
+  title: Postamat Admin API
+  version: 0.1.0
+  summary: Contract-first baseline for admin-web read/write flows.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v2/admin/dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [admin]
+      responses:
+        '200':
+          description: Dashboard summary with high-priority slices.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeDashboardSummaryResponse'
+  /api/v2/admin/service-health:
+    get:
+      operationId: listServiceHealth
+      tags: [admin]
+      parameters:
+        - in: query
+          name: refresh
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Service health monitor summary and checks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeServiceHealthResponse'
+  /api/v2/admin/lockers:
+    get:
+      operationId: listLockers
+      tags: [admin]
+      parameters:
+        - in: query
+          name: connectivity_status
+          schema:
+            type: string
+            enum: [online, offline]
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Locker list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeLockersResponse'
+    post:
+      operationId: createLocker
+      tags: [admin]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLockerPayload'
+      responses:
+        '200':
+          description: Locker created with default cells.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeCreateLockerResponse'
+  /api/v2/admin/lockers/{locker_ref}:
+    patch:
+      operationId: updateLocker
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLockerPayload'
+      responses:
+        '200':
+          description: Locker registry settings updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeUpdateLockerResponse'
+    delete:
+      operationId: deleteLocker
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Locker deleted when it has no business data dependencies.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeDeleteLockerResponse'
+  /api/v2/admin/lockers/{locker_ref}/hardware-config:
+    get:
+      operationId: getLockerHardwareConfig
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Locker hardware desired/applied/runtime snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeLockerHardwareConfigResponse'
+    post:
+      operationId: updateLockerHardwareConfig
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLockerHardwareConfigPayload'
+      responses:
+        '200':
+          description: Locker desired hardware config updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeLockerHardwareConfigResponse'
+  /api/v2/admin/lockers/{locker_ref}/hardware-config/validate:
+    post:
+      operationId: validateLockerHardwareConfig
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLockerHardwareConfigPayload'
+      responses:
+        '200':
+          description: Hardware config validation passed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeHardwareConfigValidationResponse'
+  /api/v2/admin/lockers/{locker_ref}/hardware-config/apply:
+    post:
+      operationId: applyLockerHardwareConfig
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Saved desired hardware config sent to edge and synced back to core.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeLockerHardwareConfigResponse'
+  /api/v2/admin/lockers/{locker_ref}/hardware-config/resolve-conflict:
+    post:
+      operationId: resolveLockerHardwareConflict
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveLockerHardwareConflictPayload'
+      responses:
+        '200':
+          description: Locker hardware conflict resolved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeLockerHardwareConfigResponse'
+  /api/v2/admin/lockers/{locker_ref}/kiosk-display:
+    get:
+      operationId: getLockerKioskDisplay
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Locker kiosk display desired and effective status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeLockerKioskDisplayResponse'
+  /api/v2/admin/lockers/{locker_ref}/kiosk-display/commands:
+    post:
+      operationId: createLockerKioskDisplayCommand
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLockerKioskDisplayCommandPayload'
+      responses:
+        '200':
+          description: Locker kiosk display command queued for edge heartbeat delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeLockerKioskDisplayCommandResponse'
+  /api/v2/admin/lockers/{locker_ref}/engineer-password:
+    post:
+      operationId: updateLockerEngineerPassword
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLockerEngineerPasswordPayload'
+      responses:
+        '200':
+          description: Engineer password rotated on edge via core.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeLockerEngineerPasswordUpdateResponse'
+  /api/v2/admin/lockers/{locker_ref}/edge-deploy:
+    post:
+      operationId: deployLockerEdge
+      deprecated: true
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LockerEdgeDeployPayload'
+      responses:
+        '200':
+          description: Edge agent and embedded UI deployed or updated on Orange Pi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeLockerEdgeDeployResponse'
+  /api/v2/admin/edge-deploy/sessions:
+    post:
+      operationId: createEdgeDeploySession
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEdgeDeploySessionPayload'
+      responses:
+        '200':
+          description: Deploy session created and started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeEdgeDeploySessionResponse'
+  /api/v2/admin/edge-deploy/precheck:
+    post:
+      operationId: precheckEdgeDeploy
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EdgeDeployPrecheckPayload'
+      responses:
+        '200':
+          description: SSH readiness precheck result for an Orange Pi target.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeEdgeDeployPrecheckResponse'
+  /api/v2/admin/edge-deploy/sessions/{session_id}:
+    get:
+      operationId: getEdgeDeploySession
+      tags: [admin]
+      parameters:
+        - in: path
+          name: session_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deploy session snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeEdgeDeploySessionResponse'
+  /api/v2/admin/edge-deploy/sessions/{session_id}/terminate:
+    post:
+      operationId: terminateEdgeDeploySession
+      tags: [admin]
+      parameters:
+        - in: path
+          name: session_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deploy session terminated by operator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeEdgeDeploySessionResponse'
+  /api/v2/admin/edge-deploy/sessions/{session_id}/shell:
+    post:
+      operationId: openEdgeDeployShell
+      tags: [admin]
+      parameters:
+        - in: path
+          name: session_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Temporary SSH shell opened for an existing deploy session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeEdgeDeploySessionResponse'
+  /api/v2/admin/lockers/{locker_ref}/cells:
+    get:
+      operationId: listLockerCells
+      tags: [admin]
+      parameters:
+        - in: path
+          name: locker_ref
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/CellStatus'
+        - in: query
+          name: door_state
+          schema:
+            $ref: '#/components/schemas/DoorState'
+        - in: query
+          name: loading_acceptance_status
+          schema:
+            $ref: '#/components/schemas/LoadingAcceptanceStatus'
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cells scoped by locker.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeCellsResponse'
+  /api/v2/admin/cells:
+    get:
+      operationId: listCells
+      tags: [admin]
+      parameters:
+        - in: query
+          name: locker_ref
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/CellStatus'
+        - in: query
+          name: door_state
+          schema:
+            $ref: '#/components/schemas/DoorState'
+        - in: query
+          name: loading_acceptance_status
+          schema:
+            $ref: '#/components/schemas/LoadingAcceptanceStatus'
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cells table.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeCellsResponse'
+  /api/v2/admin/operations:
+    get:
+      operationId: listOperations
+      tags: [admin]
+      parameters:
+        - in: query
+          name: operation_type
+          schema:
+            $ref: '#/components/schemas/OperationType'
+        - in: query
+          name: operation_status
+          schema:
+            $ref: '#/components/schemas/OperationStatus'
+        - in: query
+          name: locker_ref
+          schema:
+            type: string
+        - in: query
+          name: request_id
+          schema:
+            type: string
+        - in: query
+          name: operation_id
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Unified operations timeline.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeOperationsResponse'
+  /api/v2/admin/incidents:
+    get:
+      operationId: listIncidents
+      tags: [admin]
+      parameters:
+        - in: query
+          name: severity
+          schema:
+            $ref: '#/components/schemas/IncidentSeverity'
+        - in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/IncidentStatus'
+        - in: query
+          name: exclude_resolved
+          schema:
+            type: boolean
+        - in: query
+          name: locker_ref
+          schema:
+            type: string
+        - in: query
+          name: source_service
+          schema:
+            type: string
+        - in: query
+          name: exclude_source_service
+          schema:
+            type: string
+        - in: query
+          name: source_component
+          schema:
+            type: string
+        - in: query
+          name: request_id
+          schema:
+            type: string
+        - in: query
+          name: operation_id
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Incident list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeIncidentsResponse'
+  /api/v2/admin/sync/queues:
+    get:
+      operationId: listSyncQueues
+      tags: [admin]
+      parameters:
+        - in: query
+          name: locker_ref
+          schema:
+            type: string
+        - in: query
+          name: risk_level
+          schema:
+            type: string
+            enum: [ok, warning, critical]
+      responses:
+        '200':
+          description: Pending sync queues by locker.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeSyncQueuesResponse'
+  /api/v2/admin/media/product-images:
+    post:
+      operationId: uploadProductImage
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Product image uploaded with generated variants.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeProductImageUploadResponse'
+  /api/v2/admin/products:
+    get:
+      operationId: listProducts
+      tags: [admin]
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: is_active
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Product catalog list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeProductsResponse'
+    post:
+      operationId: createProduct
+      tags: [admin]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductPayload'
+      responses:
+        '200':
+          description: Product created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeProductMutateResponse'
+  /api/v2/admin/products/{product_id}:
+    patch:
+      operationId: updateProduct
+      tags: [admin]
+      parameters:
+        - in: path
+          name: product_id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductPayload'
+      responses:
+        '200':
+          description: Product updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeProductMutateResponse'
+    delete:
+      operationId: deleteProduct
+      tags: [admin]
+      parameters:
+        - in: path
+          name: product_id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Product deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeProductMutateResponse'
+  /api/v2/admin/couriers:
+    get:
+      operationId: listCouriers
+      tags: [admin]
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/CourierStatus'
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Couriers list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeCouriersResponse'
+    post:
+      operationId: createCourier
+      tags: [admin]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCourierPayload'
+      responses:
+        '200':
+          description: Courier created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeCourierMutateResponse'
+  /api/v2/admin/couriers/{courier_id}:
+    patch:
+      operationId: updateCourier
+      tags: [admin]
+      parameters:
+        - in: path
+          name: courier_id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCourierPayload'
+      responses:
+        '200':
+          description: Courier updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeCourierMutateResponse'
+  /api/v2/admin/entities/{entity_type}/{entity_id}:
+    get:
+      operationId: getEntityCard
+      tags: [admin]
+      parameters:
+        - in: path
+          name: entity_type
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: entity_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Entity card with timeline.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeEntityCardResponse'
+  /api/v2/admin/cells/{cell_id}/expected-product:
+    patch:
+      operationId: updateCellExpectedProduct
+      tags: [admin]
+      parameters:
+        - in: path
+          name: cell_id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCellExpectedProductPayload'
+      responses:
+        '200':
+          description: Cell expected product mapping updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeCellExpectedProductMutateResponse'
+  /api/v2/admin/cells/{cell_id}/loading-acceptance:
+    patch:
+      operationId: updateCellLoadingAcceptance
+      tags: [admin]
+      parameters:
+        - in: path
+          name: cell_id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCellLoadingAcceptancePayload'
+      responses:
+        '200':
+          description: Cell loading acceptance status updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeCellLoadingAcceptanceMutateResponse'
+  /api/v2/admin/cells/{cell_id}/manual-open:
+    post:
+      operationId: manualOpenCell
+      tags: [admin]
+      parameters:
+        - in: path
+          name: cell_id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Manual open accepted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeManualOpenCellResponse'
+  /api/v2/admin/incidents/{incident_id}/ack:
+    post:
+      operationId: ackIncident
+      tags: [admin]
+      parameters:
+        - in: path
+          name: incident_id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Incident acknowledged.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeAckIncidentResponse'
+  /api/v2/admin/comments:
+    post:
+      operationId: addComment
+      tags: [admin]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entity_type, entity_id, comment_text]
+              properties:
+                entity_type:
+                  type: string
+                entity_id:
+                  type: string
+                comment_text:
+                  type: string
+      responses:
+        '200':
+          description: Comment stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvelopeCommentCreateResponse'
+components:
+  schemas:
+    ApiMeta:
+      type: object
+      required: [request_id, timestamp]
+      properties:
+        request_id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    ApiError:
+      type: object
+      required: [code, title, message, next_action]
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        next_action:
+          type: string
+    ProductRef:
+      type: object
+      required: [product_id, sku, name]
+      properties:
+        product_id:
+          type: string
+        sku:
+          type: string
+        name:
+          type: string
+    ConnectivityStatus:
+      type: string
+      enum: [online, offline]
+    CellStatus:
+      type: string
+      enum: [empty, ready, reserved, dispensed, mismatch, blocked]
+    DoorState:
+      type: string
+      enum: [open, closed]
+    LoadingAcceptanceStatus:
+      type: string
+      enum: [no, yes, on_check]
+    CourierStatus:
+      type: string
+      enum: [active, inactive, disabled]
+    OperationType:
+      type: string
+      enum: [dispense, loading, sync]
+    OperationStatus:
+      type: string
+      enum: [in_progress, confirmed, rejected, failed, offline_pending_sync, syncing]
+    IncidentSeverity:
+      type: string
+      enum: [low, medium, high, critical]
+    IncidentStatus:
+      type: string
+      enum: [new, acknowledged, in_progress, resolved]
+    ServiceHealthStatus:
+      type: string
+      enum: [up, down, degraded, unknown]
+    ServiceHealthCheckType:
+      type: string
+      enum: [http, postgres, redis, tcp]
+    DashboardSummary:
+      type: object
+      required: [online_lockers, offline_lockers, open_cells, pending_sync_events, active_incidents, updated_at]
+      properties:
+        online_lockers:
+          type: integer
+        offline_lockers:
+          type: integer
+        open_cells:
+          type: integer
+        pending_sync_events:
+          type: integer
+        active_incidents:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+    LockerListItem:
+      type: object
+      required: [locker_id, locker_ref, address, connectivity_status, open_cells_count, pending_sync_count, active_incidents_count, updated_at]
+      properties:
+        locker_id:
+          type: string
+        locker_ref:
+          type: string
+        address:
+          type: string
+        hardware_edge_url:
+          type: string
+          nullable: true
+        connectivity_status:
+          $ref: '#/components/schemas/ConnectivityStatus'
+        open_cells_count:
+          type: integer
+        pending_sync_count:
+          type: integer
+        active_incidents_count:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+    CreateLockerPayload:
+      type: object
+      required: [locker_ref, address]
+      properties:
+        locker_ref:
+          type: string
+        address:
+          type: string
+        hardware_edge_url:
+          type: string
+          nullable: true
+        cell_count:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 24
+    CreateLockerResponse:
+      type: object
+      required: [locker_id, locker_ref, address, cell_count, updated_at]
+      properties:
+        locker_id:
+          type: string
+        locker_ref:
+          type: string
+        address:
+          type: string
+        hardware_edge_url:
+          type: string
+          nullable: true
+        cell_count:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+    UpdateLockerPayload:
+      type: object
+      properties:
+        address:
+          type: string
+          nullable: true
+        hardware_edge_url:
+          type: string
+          nullable: true
+    UpdateLockerResponse:
+      type: object
+      required: [locker_id, locker_ref, address, updated_at]
+      properties:
+        locker_id:
+          type: string
+        locker_ref:
+          type: string
+        address:
+          type: string
+        hardware_edge_url:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+    DeleteLockerResponse:
+      type: object
+      required: [locker_id, locker_ref, deleted, updated_at]
+      properties:
+        locker_id:
+          type: string
+        locker_ref:
+          type: string
+        deleted:
+          type: boolean
+          const: true
+        updated_at:
+          type: string
+          format: date-time
+    LockerEdgeDeployPayload:
+      type: object
+      required: [operation, ssh_host, ssh_user, ssh_password]
+      properties:
+        operation:
+          type: string
+          enum: [deploy, uninstall]
+        ssh_host:
+          type: string
+        ssh_port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 22
+        ssh_user:
+          type: string
+        ssh_password:
+          type: string
+          format: password
+    LockerEdgeDeployResponse:
+      type: object
+      required: [locker_ref, operation, ssh_host, ssh_port, ssh_user, status, message, stdout_tail, stderr_tail, started_at, completed_at]
+      properties:
+        locker_ref:
+          type: string
+        operation:
+          type: string
+          enum: [deploy, uninstall]
+        ssh_host:
+          type: string
+        ssh_port:
+          type: integer
+        ssh_user:
+          type: string
+        status:
+          type: string
+          enum: [succeeded, failed]
+        exit_code:
+          type: integer
+          nullable: true
+        message:
+          type: string
+        stdout_tail:
+          type: string
+        stderr_tail:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+    CreateEdgeDeploySessionPayload:
+      type: object
+      required: [locker_ref, operation, ssh_host, ssh_user, ssh_password]
+      properties:
+        locker_ref:
+          type: string
+        operation:
+          type: string
+          enum: [deploy, uninstall]
+        ssh_host:
+          type: string
+        ssh_port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 22
+        ssh_user:
+          type: string
+        ssh_password:
+          type: string
+          format: password
+    EdgeDeployPrecheckPayload:
+      type: object
+      required: [locker_ref, ssh_host, ssh_user, ssh_password]
+      properties:
+        locker_ref:
+          type: string
+        ssh_host:
+          type: string
+        ssh_port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 22
+        ssh_user:
+          type: string
+        ssh_password:
+          type: string
+          format: password
+    EdgeDeploySessionError:
+      type: object
+      required: [code, title, message, next_action, details]
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        next_action:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+    EdgeDeployVerifiedBuild:
+      type: object
+      required: [version_label, git_commit, build_time, ui_embedded]
+      properties:
+        version_label:
+          type: string
+        git_commit:
+          type: string
+        build_time:
+          type: string
+        ui_embedded:
+          type: boolean
+    EdgeDeployPrecheckCheck:
+      type: object
+      required: [key, label, status, message]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        status:
+          type: string
+          enum: [pending, ok, failed]
+        message:
+          type: string
+    EdgeDeployPrecheckResponse:
+      type: object
+      required: [locker_ref, ssh_host, ssh_port, ssh_user, status, message, log_tail, started_at, completed_at, checks]
+      properties:
+        locker_ref:
+          type: string
+        ssh_host:
+          type: string
+        ssh_port:
+          type: integer
+        ssh_user:
+          type: string
+        status:
+          type: string
+          enum: [ok, failed]
+        message:
+          type: string
+        log_tail:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/EdgeDeployPrecheckCheck'
+        error:
+          $ref: '#/components/schemas/EdgeDeploySessionError'
+    EdgeDeploySessionResponse:
+      type: object
+      required: [session_id, locker_ref, operation, ssh_host, ssh_port, ssh_user, status, phase, message, terminal_token, terminal_buffer, started_at, can_open_shell, shell_active]
+      properties:
+        session_id:
+          type: string
+        locker_ref:
+          type: string
+        operation:
+          type: string
+          enum: [deploy, uninstall]
+        ssh_host:
+          type: string
+        ssh_port:
+          type: integer
+        ssh_user:
+          type: string
+        status:
+          type: string
+          enum: [pending, running, succeeded, failed, cancelled]
+        phase:
+          type: string
+          enum: [validate, connect, deploy, enable_service, health_check, shell, complete]
+        message:
+          type: string
+        terminal_token:
+          type: string
+        terminal_buffer:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        exit_code:
+          type: integer
+          nullable: true
+        can_open_shell:
+          type: boolean
+        shell_active:
+          type: boolean
+        error:
+          $ref: '#/components/schemas/EdgeDeploySessionError'
+        warning:
+          $ref: '#/components/schemas/EdgeDeploySessionError'
+        verified_build:
+          $ref: '#/components/schemas/EdgeDeployVerifiedBuild'
+        verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        runtime_cleaned:
+          type: boolean
+    HardwareConfigRevision:
+      type: object
+      required: [config]
+      properties:
+        revision:
+          type: string
+        source:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+        config:
+          type: object
+          additionalProperties: true
+    HardwareApplyState:
+      type: object
+      required: [status, discovered_ports]
+      properties:
+        status:
+          type: string
+          enum: [pending, applied, failed]
+        message:
+          type: string
+        discovered_ports:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    HardwareConflictState:
+      type: object
+      required: [state, payload]
+      properties:
+        state:
+          type: string
+          enum: [none, diverged, conflict]
+        payload:
+          type: object
+          additionalProperties: true
+    HardwareHistoryItem:
+      type: object
+      required: [history_id, entry_type, payload]
+      properties:
+        history_id:
+          type: string
+        entry_type:
+          type: string
+          enum: [desired, edge_sync, conflict_resolution]
+        revision:
+          type: string
+        source:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    LockerHardwareConfigResponse:
+      type: object
+      required: [locker_ref, desired, applied, apply, conflict, runtime, history]
+      properties:
+        locker_ref:
+          type: string
+        desired:
+          $ref: '#/components/schemas/HardwareConfigRevision'
+        applied:
+          $ref: '#/components/schemas/HardwareConfigRevision'
+        apply:
+          $ref: '#/components/schemas/HardwareApplyState'
+        conflict:
+          $ref: '#/components/schemas/HardwareConflictState'
+        runtime:
+          type: object
+          additionalProperties: true
+        last_edge_sync_at:
+          type: string
+          format: date-time
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/HardwareHistoryItem'
+    HardwareConfigValidationIssue:
+      type: object
+      required: [path, code, message]
+      properties:
+        path:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+    HardwareConfigValidationResponse:
+      type: object
+      required: [valid, normalized_config, issues]
+      properties:
+        valid:
+          type: boolean
+        normalized_config:
+          type: object
+          additionalProperties: true
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/HardwareConfigValidationIssue'
+    UpdateLockerHardwareConfigPayload:
+      type: object
+      required: [config]
+      properties:
+        config:
+          type: object
+          additionalProperties: true
+        source:
+          type: string
+    ResolveLockerHardwareConflictPayload:
+      type: object
+      required: [strategy]
+      properties:
+        strategy:
+          type: string
+          enum: [accept_core, accept_edge_local]
+    LockerKioskDisplayCommand:
+      type: object
+      required: [command_id, action, status]
+      properties:
+        command_id:
+          type: string
+        action:
+          type: string
+          enum: [enable, disable, restart]
+        status:
+          type: string
+          enum: [queued, acked, succeeded, failed, expired]
+        actor_id:
+          type: string
+        service_mode_until:
+          type: string
+          format: date-time
+          nullable: true
+        requested_at:
+          type: string
+          format: date-time
+        acked_at:
+          type: string
+          format: date-time
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+        result_payload:
+          type: object
+          additionalProperties: true
+    LockerKioskDisplayResponse:
+      type: object
+      required: [locker_ref, desired_enabled, effective_status, effective_enabled]
+      properties:
+        locker_ref:
+          type: string
+        desired_enabled:
+          type: boolean
+        service_mode_until:
+          type: string
+          format: date-time
+          nullable: true
+        effective_status:
+          type: string
+          enum: [unknown, running, inactive, failed, activating, deactivating]
+        effective_enabled:
+          type: boolean
+        last_command_id:
+          type: string
+          nullable: true
+        last_error:
+          type: string
+          nullable: true
+        last_heartbeat_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        latest_command:
+          nullable: true
+          $ref: '#/components/schemas/LockerKioskDisplayCommand'
+    CreateLockerKioskDisplayCommandPayload:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [enable, disable, restart]
+        service_mode_until:
+          type: string
+          format: date-time
+          nullable: true
+    LockerKioskDisplayCommandResponse:
+      type: object
+      required: [locker_ref, command, idempotent_replay]
+      properties:
+        locker_ref:
+          type: string
+        command:
+          $ref: '#/components/schemas/LockerKioskDisplayCommand'
+        idempotent_replay:
+          type: boolean
+    UpdateLockerEngineerPasswordPayload:
+      type: object
+      required: [new_password]
+      properties:
+        new_password:
+          type: string
+          minLength: 8
+    LockerEngineerPasswordUpdateResponse:
+      type: object
+      required: [locker_ref, changed, operation_id, updated_at]
+      properties:
+        locker_ref:
+          type: string
+        changed:
+          type: boolean
+          const: true
+        operation_id:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+    CellListItem:
+      type: object
+      required: [cell_id, locker_id, locker_ref, cell_number, status, door_state, loading_acceptance_status, updated_at]
+      properties:
+        cell_id:
+          type: string
+        locker_id:
+          type: string
+        locker_ref:
+          type: string
+        cell_number:
+          type: integer
+        status:
+          $ref: '#/components/schemas/CellStatus'
+        door_state:
+          $ref: '#/components/schemas/DoorState'
+        loading_acceptance_status:
+          $ref: '#/components/schemas/LoadingAcceptanceStatus'
+        expected_product:
+          $ref: '#/components/schemas/ProductRef'
+        actual_product:
+          $ref: '#/components/schemas/ProductRef'
+        updated_at:
+          type: string
+          format: date-time
+    OperationListItem:
+      type: object
+      required: [operation_id, operation_type, operation_status, locker_ref, request_id, started_at]
+      properties:
+        operation_id:
+          type: string
+        operation_type:
+          $ref: '#/components/schemas/OperationType'
+        operation_status:
+          $ref: '#/components/schemas/OperationStatus'
+        locker_ref:
+          type: string
+        cell_number:
+          type: integer
+        request_id:
+          type: string
+        failure_code:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+    IncidentListItem:
+      type: object
+      required: [incident_id, severity, status, locker_ref, title, reason_code, next_action, opened_at, sla_due_at]
+      properties:
+        incident_id:
+          type: string
+        severity:
+          $ref: '#/components/schemas/IncidentSeverity'
+        status:
+          $ref: '#/components/schemas/IncidentStatus'
+        locker_ref:
+          type: string
+        source_service:
+          type: string
+        source_component:
+          type: string
+        title:
+          type: string
+        reason_code:
+          type: string
+        message:
+          type: string
+        next_action:
+          type: string
+        opened_at:
+          type: string
+          format: date-time
+        sla_due_at:
+          type: string
+          format: date-time
+        request_id:
+          type: string
+        operation_id:
+          type: string
+    SyncQueueItem:
+      type: object
+      required: [locker_id, locker_ref, pending_events, risk_level]
+      properties:
+        locker_id:
+          type: string
+        locker_ref:
+          type: string
+        pending_events:
+          type: integer
+        oldest_pending_at:
+          type: string
+          format: date-time
+        risk_level:
+          type: string
+          enum: [ok, warning, critical]
+    ProductListItem:
+      type: object
+      required: [product_id, sku, name, description_text, price_minor, currency_code, is_active, updated_at]
+      properties:
+        product_id:
+          type: string
+        sku:
+          type: string
+        barcode:
+          type: string
+          pattern: '^[0-9]{13}$'
+        name:
+          type: string
+        description_text:
+          type: string
+        price_minor:
+          type: integer
+        currency_code:
+          type: string
+        image_url:
+          type: string
+        image_crop:
+          oneOf:
+            - $ref: '#/components/schemas/ProductImageCrop'
+            - type: 'null'
+        is_active:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+    ProductImageCrop:
+      type: object
+      required: [x, y, width, height, aspect_ratio]
+      properties:
+        x:
+          type: number
+          format: float
+        y:
+          type: number
+          format: float
+        width:
+          type: number
+          format: float
+        height:
+          type: number
+          format: float
+        aspect_ratio:
+          type: number
+          format: float
+    CourierListItem:
+      type: object
+      required: [courier_id, first_name, last_name, full_name, status, created_at, updated_at]
+      properties:
+        courier_id:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        full_name:
+          type: string
+        phone_e164:
+          type: string
+        email:
+          type: string
+        status:
+          $ref: '#/components/schemas/CourierStatus'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TimelineEvent:
+      type: object
+      required: [event_id, event_type, title, details, created_at]
+      properties:
+        event_id:
+          type: string
+        event_type:
+          type: string
+        title:
+          type: string
+        details:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        request_id:
+          type: string
+        operation_id:
+          type: string
+    EntityCard:
+      type: object
+      required: [entity_type, entity_id, title, subtitle, fields, timeline]
+      properties:
+        entity_type:
+          type: string
+        entity_id:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+    DashboardSummaryResponse:
+      type: object
+      required: [summary, offline_lockers, critical_incidents]
+      properties:
+        summary:
+          $ref: '#/components/schemas/DashboardSummary'
+        offline_lockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/LockerListItem'
+        critical_incidents:
+          type: array
+          items:
+            $ref: '#/components/schemas/IncidentListItem'
+    ServiceHealthSummary:
+      type: object
+      required: [overall_status, total_services, up_services, down_services, degraded_services, unknown_services, critical_failures, updated_at]
+      properties:
+        overall_status:
+          $ref: '#/components/schemas/ServiceHealthStatus'
+        total_services:
+          type: integer
+        up_services:
+          type: integer
+        down_services:
+          type: integer
+        degraded_services:
+          type: integer
+        unknown_services:
+          type: integer
+        critical_failures:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+    ServiceHealthItem:
+      type: object
+      required: [monitor_id, service_key, display_name, group_name, check_type, target, enabled, is_critical, interval_seconds, timeout_ms, status, checked_at]
+      properties:
+        monitor_id:
+          type: string
+        service_key:
+          type: string
+        display_name:
+          type: string
+        group_name:
+          type: string
+        check_type:
+          $ref: '#/components/schemas/ServiceHealthCheckType'
+        target:
+          type: string
+        enabled:
+          type: boolean
+        is_critical:
+          type: boolean
+        interval_seconds:
+          type: integer
+        timeout_ms:
+          type: integer
+        status:
+          $ref: '#/components/schemas/ServiceHealthStatus'
+        latency_ms:
+          type: integer
+        checked_at:
+          type: string
+          format: date-time
+        last_success_at:
+          type: string
+          format: date-time
+        failure_reason:
+          type: string
+        locker_ref:
+          type: string
+        locker_address:
+          type: string
+        locker_component:
+          type: string
+    EdgeLockerHealthSummary:
+      type: object
+      required: [overall_status, total_lockers, up_lockers, down_lockers, degraded_lockers, unknown_lockers, critical_lockers, updated_at]
+      properties:
+        overall_status:
+          $ref: '#/components/schemas/ServiceHealthStatus'
+        total_lockers:
+          type: integer
+        up_lockers:
+          type: integer
+        down_lockers:
+          type: integer
+        degraded_lockers:
+          type: integer
+        unknown_lockers:
+          type: integer
+        critical_lockers:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+    EdgeLockerHealthItem:
+      type: object
+      required: [locker_id, locker_ref, address, connectivity_status, status, risk_level, edge_agent_status, edge_ui_status, pending_sync_count, controller_error_count]
+      properties:
+        locker_id:
+          type: string
+        locker_ref:
+          type: string
+        address:
+          type: string
+        connectivity_status:
+          $ref: '#/components/schemas/ConnectivityStatus'
+        status:
+          $ref: '#/components/schemas/ServiceHealthStatus'
+        risk_level:
+          type: string
+          enum: [ok, warning, critical]
+        heartbeat_at:
+          type: string
+          format: date-time
+        heartbeat_age_seconds:
+          type: integer
+        edge_agent_status:
+          $ref: '#/components/schemas/ServiceHealthStatus'
+        edge_ui_status:
+          $ref: '#/components/schemas/ServiceHealthStatus'
+        pending_sync_count:
+          type: integer
+        last_sync_at:
+          type: string
+          format: date-time
+        last_sync_age_seconds:
+          type: integer
+        controller_latency_ms:
+          type: integer
+        controller_error_count:
+          type: integer
+        controller_last_error:
+          type: string
+        failure_reason:
+          type: string
+    EdgeLockerHealthPayload:
+      type: object
+      required: [summary, items]
+      properties:
+        summary:
+          $ref: '#/components/schemas/EdgeLockerHealthSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EdgeLockerHealthItem'
+        schema_available:
+          type: boolean
+    ServiceHealthResponse:
+      type: object
+      required: [summary, items]
+      properties:
+        summary:
+          $ref: '#/components/schemas/ServiceHealthSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceHealthItem'
+        edge_lockers:
+          $ref: '#/components/schemas/EdgeLockerHealthPayload'
+    LockersResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LockerListItem'
+        total:
+          type: integer
+    CellsResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CellListItem'
+        total:
+          type: integer
+    OperationsResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OperationListItem'
+        total:
+          type: integer
+    IncidentsResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IncidentListItem'
+        total:
+          type: integer
+    SyncQueuesResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncQueueItem'
+        total:
+          type: integer
+    ProductsResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductListItem'
+        total:
+          type: integer
+    CouriersResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourierListItem'
+        total:
+          type: integer
+    EntityCardResponse:
+      type: object
+      required: [card]
+      properties:
+        card:
+          $ref: '#/components/schemas/EntityCard'
+    CreateProductPayload:
+      type: object
+      required: [sku, name, price_minor, currency_code]
+      properties:
+        sku:
+          type: string
+        barcode:
+          type: string
+          pattern: '^[0-9]{13}$'
+        name:
+          type: string
+        description_text:
+          type: string
+        price_minor:
+          type: integer
+        currency_code:
+          type: string
+        image_url:
+          type: string
+        image_crop:
+          oneOf:
+            - $ref: '#/components/schemas/ProductImageCrop'
+            - type: 'null'
+        is_active:
+          type: boolean
+    UpdateProductPayload:
+      type: object
+      properties:
+        sku:
+          type: string
+        barcode:
+          oneOf:
+            - type: string
+              pattern: '^[0-9]{13}$'
+            - type: 'null'
+        name:
+          type: string
+        description_text:
+          type: string
+        price_minor:
+          type: integer
+        currency_code:
+          type: string
+        image_url:
+          type: string
+        image_crop:
+          oneOf:
+            - $ref: '#/components/schemas/ProductImageCrop'
+            - type: 'null'
+        is_active:
+          type: boolean
+    UpdateCellExpectedProductPayload:
+      type: object
+      required: [product_id]
+      properties:
+        product_id:
+          oneOf:
+            - type: string
+            - type: 'null'
+    UpdateCellLoadingAcceptancePayload:
+      type: object
+      required: [loading_acceptance_status]
+      properties:
+        loading_acceptance_status:
+          $ref: '#/components/schemas/LoadingAcceptanceStatus'
+    CreateCourierPayload:
+      type: object
+      required: [first_name, last_name, access_code]
+      properties:
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone_e164:
+          type: string
+        email:
+          type: string
+        status:
+          $ref: '#/components/schemas/CourierStatus'
+        access_code:
+          type: string
+          pattern: '^courier_code:[A-Za-z0-9._:-]+$'
+          description: Courier access code compatible with edge-agent and simulator loading mode.
+    UpdateCourierPayload:
+      type: object
+      properties:
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone_e164:
+          type: string
+        email:
+          type: string
+        status:
+          $ref: '#/components/schemas/CourierStatus'
+        access_code:
+          type: string
+          pattern: '^courier_code:[A-Za-z0-9._:-]+$'
+          description: Courier access code compatible with edge-agent and simulator loading mode.
+    ProductMutateResponse:
+      type: object
+      required: [product_id, updated_at]
+      properties:
+        product_id:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+    ProductImageUploadResponse:
+      type: object
+      required: [image_url, thumb_url, large_url]
+      properties:
+        image_url:
+          type: string
+        thumb_url:
+          type: string
+        large_url:
+          type: string
+    CourierMutateResponse:
+      type: object
+      required: [courier_id, updated_at]
+      properties:
+        courier_id:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+    ManualOpenCellResponse:
+      type: object
+      required: [operation_id, status]
+      properties:
+        operation_id:
+          type: string
+        status:
+          type: string
+          enum: [accepted, already_processed]
+    CellExpectedProductMutateResponse:
+      type: object
+      required: [cell_id, expected_product_id, updated_at]
+      properties:
+        cell_id:
+          type: string
+        expected_product_id:
+          oneOf:
+            - type: string
+            - type: 'null'
+        updated_at:
+          type: string
+          format: date-time
+    CellLoadingAcceptanceMutateResponse:
+      type: object
+      required: [cell_id, loading_acceptance_status, updated_at]
+      properties:
+        cell_id:
+          type: string
+        loading_acceptance_status:
+          $ref: '#/components/schemas/LoadingAcceptanceStatus'
+        updated_at:
+          type: string
+          format: date-time
+    AckIncidentResponse:
+      type: object
+      required: [incident_id, status]
+      properties:
+        incident_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/IncidentStatus'
+    CommentCreateResponse:
+      type: object
+      required: [comment_id, created_at]
+      properties:
+        comment_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    EnvelopeDashboardSummaryResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/DashboardSummaryResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeServiceHealthResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/ServiceHealthResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeLockersResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/LockersResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeCreateLockerResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/CreateLockerResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeDeleteLockerResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/DeleteLockerResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeUpdateLockerResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/UpdateLockerResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeLockerHardwareConfigResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/LockerHardwareConfigResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeHardwareConfigValidationResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/HardwareConfigValidationResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeLockerKioskDisplayResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/LockerKioskDisplayResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeLockerKioskDisplayCommandResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/LockerKioskDisplayCommandResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeLockerEngineerPasswordUpdateResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/LockerEngineerPasswordUpdateResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeLockerEdgeDeployResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/LockerEdgeDeployResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeEdgeDeploySessionResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/EdgeDeploySessionResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeEdgeDeployPrecheckResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/EdgeDeployPrecheckResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeCellsResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/CellsResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeOperationsResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/OperationsResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeIncidentsResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/IncidentsResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeSyncQueuesResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/SyncQueuesResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeProductsResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/ProductsResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeCouriersResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/CouriersResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeEntityCardResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/EntityCardResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeProductMutateResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/ProductMutateResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeProductImageUploadResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/ProductImageUploadResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeCourierMutateResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/CourierMutateResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeManualOpenCellResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/ManualOpenCellResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeCellExpectedProductMutateResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/CellExpectedProductMutateResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeCellLoadingAcceptanceMutateResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/CellLoadingAcceptanceMutateResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeAckIncidentResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/AckIncidentResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'
+    EnvelopeCommentCreateResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/CommentCreateResponse'
+        meta:
+          $ref: '#/components/schemas/ApiMeta'
+        error:
+          $ref: '#/components/schemas/ApiError'

@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+:root {
+  --bg-base: #f3f5ef;
+  --bg-elevated: #ffffff;
+  --bg-muted: #e6ece0;
+  --ink: #1e2a21;
+  --ink-muted: #4b5a50;
+  --brand: #0f766e;
+  --brand-strong: #0f5f58;
+  --accent: #d97706;
+  --critical: #b91c1c;
+  --surface-ring: #d0dbcf;
+  --ios-dialog-toolbar-offset: 0px;
+}
+
+/* iOS Safari may overlap fixed dialogs with the bottom browser toolbar. */
+@supports (-webkit-touch-callout: none) {
+  :root {
+    --ios-dialog-toolbar-offset: 56px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Trebuchet MS", "Segoe UI", "Verdana", sans-serif;
+  background:
+    radial-gradient(circle at 12% 12%, rgb(15 118 110 / 15%), transparent 36%),
+    radial-gradient(circle at 80% 8%, rgb(217 119 6 / 14%), transparent 34%),
+    linear-gradient(180deg, #f9fbf8, var(--bg-base));
+}
+
+/* Show hand cursor on all standard interactive controls. */
+a[href],
+button:not(:disabled),
+summary,
+[role="button"]:not([aria-disabled="true"]),
+input[type="button"]:not(:disabled),
+input[type="submit"]:not(:disabled),
+input[type="reset"]:not(:disabled),
+select:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+/* Common class for custom clickable containers (tr/article/div with @click). */
+.ui-clickable {
+  cursor: pointer;
+}
+
+code,
+.mono {
+  font-family: "JetBrains Mono", "Consolas", monospace;
+}
+
+.glass-panel {
+  background: color-mix(in srgb, var(--bg-elevated) 92%, #ffffff 8%);
+  border: 1px solid var(--surface-ring);
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px -24px rgb(31 41 55 / 45%);
+}
+
+.page-enter {
+  animation: rise-in 320ms ease-out;
+}
+
+.ios-dialog-safe-bottom {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom) + var(--ios-dialog-toolbar-offset));
+}
+
+@media (min-width: 640px) {
+  .ios-dialog-safe-bottom {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
